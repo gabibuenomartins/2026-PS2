@@ -1,7 +1,3 @@
-java
-
-```java
-
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -295,18 +291,25 @@ public class TelaLivros extends JFrame {
 
         modelo.setRowCount(0);
 
-        List<Livro> livros = dao.listarLivros();
+        try {
+            List<Livro> livros = dao.listarLivros();
 
-        if (livros == null) {
-            status.setText("Erro ao consultar os livros.");
-            return;
+            for (Livro livro : livros) {
+                adicionarLinha(livro);
+            }
+
+            status.setText("Livros apresentados: " + livros.size());
+
+        } catch (PersistenciaException e) {
+            status.setText("Falha ao consultar o banco de dados.");
+
+            JOptionPane.showMessageDialog(
+                this,
+                e.getMessage(),
+                "Erro de persistência",
+                JOptionPane.ERROR_MESSAGE
+            );
         }
-
-        for (Livro livro : livros) {
-            adicionarLinha(livro);
-        }
-
-        status.setText("Livros apresentados: " + livros.size());
     }
 
     private void adicionarLinha(Livro livro) {
@@ -327,7 +330,10 @@ public class TelaLivros extends JFrame {
             int id = Integer.parseInt(campoId.getText().trim());
 
             if (id <= 0) {
-                throw new NumberFormatException();
+                JOptionPane.showMessageDialog(
+                    this, "O ID deve ser positivo."
+                );
+                return;
             }
 
             Livro livro = dao.buscarLivroPorId(id);
@@ -347,11 +353,19 @@ public class TelaLivros extends JFrame {
 
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(
-                this, "Informe um ID válido."
+                this, "Informe um ID numérico válido."
+            );
+        }
+        catch (PersistenciaException e) {
+            status.setText("Falha ao consultar o banco de dados.");
+            JOptionPane.showMessageDialog(
+                this,
+                e.getMessage(),
+                "Erro de persistência",
+                JOptionPane.ERROR_MESSAGE
             );
         }
     }
-
     private void buscarPorTitulo() {
 
         String titulo = campoTitulo.getText().trim();
@@ -363,24 +377,34 @@ public class TelaLivros extends JFrame {
             return;
         }
 
-        List<Livro> livros = dao.buscarLivrosPorTitulo(titulo);
+        try {
+            List<Livro> livros =
+                dao.buscarLivrosPorTitulo(titulo);
 
-        modelo.setRowCount(0);
+            modelo.setRowCount(0);
 
-        if (livros == null) {
-            status.setText("Erro ao consultar os livros.");
-            return;
-        }
+            for (Livro livro : livros) {
+                adicionarLinha(livro);
+            }
 
-        for (Livro livro : livros) {
-            adicionarLinha(livro);
-        }
+            status.setText(
+                "Livros encontrados: " + livros.size()
+            );
 
-        status.setText("Livros encontrados: " + livros.size());
+            if (livros.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                    this, "Nenhum livro encontrado."
+                );
+            }
 
-        if (livros.isEmpty()) {
+        } catch (PersistenciaException e) {
+            status.setText("Falha ao consultar o banco de dados.");
+
             JOptionPane.showMessageDialog(
-                this, "Nenhum livro encontrado."
+                this,
+                e.getMessage(),
+                "Erro de persistência",
+                JOptionPane.ERROR_MESSAGE
             );
         }
     }

@@ -1,4 +1,3 @@
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -8,7 +7,12 @@ import java.util.List;
 
 public class LivroDAO {
 
-    public boolean adicionarLivro(String titulo, String autor, int ano) {
+    public boolean adicionarLivro(
+            String titulo, String autor, int ano)
+            throws LivroInvalidoException, PersistenciaException {
+
+        ValidadorLivro.validar(titulo, autor, ano);
+
         String sql = "INSERT INTO livros (titulo, autor, ano) VALUES (?, ?, ?)";
 
         try (Connection conexao = Conexao.conectar();
@@ -21,12 +25,16 @@ public class LivroDAO {
             return comando.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println("Erro ao adicionar livro: " + e.getMessage());
-            return false;
+            throw new PersistenciaException(
+                "Não foi possível cadastrar o livro no banco de dados.",
+                e
+            );
         }
     }
 
-    public boolean atualizarCapa(int id, String caminho) {
+        public boolean atualizarCapa(int id, String caminho)
+            throws PersistenciaException {
+
         String sql = "UPDATE livros SET capa = ? WHERE id = ?";
 
         try (Connection conexao = Conexao.conectar();
@@ -38,12 +46,18 @@ public class LivroDAO {
             return comando.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println("Erro ao atualizar capa: " + e.getMessage());
-            return false;
+            throw new PersistenciaException(
+                "Não foi possível atualizar a capa do livro.",
+                e
+            );
         }
     }
+       public boolean atualizarLivro(
+            int id, String titulo, String autor, int ano)
+            throws LivroInvalidoException, PersistenciaException {
 
-    public boolean atualizarLivro(int id, String titulo, String autor, int ano) {
+        ValidadorLivro.validar(titulo, autor, ano);
+
         String sql = "UPDATE livros SET titulo = ?, autor = ?, ano = ? WHERE id = ?";
 
         try (Connection conexao = Conexao.conectar();
@@ -57,28 +71,14 @@ public class LivroDAO {
             return comando.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println("Erro ao atualizar livro: " + e.getMessage());
-            return false;
+            throw new PersistenciaException(
+                "Não foi possível atualizar o livro no banco de dados.",
+                e
+            );
         }
     }
 
-    public boolean excluirLivro(int id) {
-        String sql = "DELETE FROM livros WHERE id = ?";
-
-        try (Connection conexao = Conexao.conectar();
-             PreparedStatement comando = conexao.prepareStatement(sql)) {
-
-            comando.setInt(1, id);
-
-            return comando.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            System.out.println("Erro ao excluir livro: " + e.getMessage());
-            return false;
-        }
-    }
-
-    public List<Livro> listarLivros() {
+        public List<Livro> listarLivros() throws PersistenciaException {
         List<Livro> livros = new ArrayList<>();
 
         String sql = "SELECT id, titulo, autor, ano, capa FROM livros ORDER BY titulo";
@@ -88,7 +88,6 @@ public class LivroDAO {
              ResultSet resultado = comando.executeQuery()) {
 
             while (resultado.next()) {
-
                 Livro livro = new Livro(
                     resultado.getInt("id"),
                     resultado.getString("titulo"),
@@ -101,13 +100,36 @@ public class LivroDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("Erro ao listar livros: " + e.getMessage());
+            throw new PersistenciaException(
+                "Não foi possível carregar os livros. Verifique a conexão com o banco de dados.",
+                e
+            );
         }
 
         return livros;
     }
+        public boolean excluirLivro(int id)
+            throws PersistenciaException {
 
-    public Livro buscarLivroPorId(int id) {
+        String sql = "DELETE FROM livros WHERE id = ?";
+
+        try (Connection conexao = Conexao.conectar();
+             PreparedStatement comando = conexao.prepareStatement(sql)) {
+
+            comando.setInt(1, id);
+            return comando.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                "Não foi possível excluir o livro.",
+                e
+            );
+        }
+    }
+
+    public Livro buscarLivroPorId(int id)
+            throws PersistenciaException {
+
         String sql = "SELECT id, titulo, autor, ano, capa FROM livros WHERE id = ?";
 
         try (Connection conexao = Conexao.conectar();
@@ -116,9 +138,7 @@ public class LivroDAO {
             comando.setInt(1, id);
 
             try (ResultSet resultado = comando.executeQuery()) {
-
                 if (resultado.next()) {
-
                     Livro livro = new Livro(
                         resultado.getInt("id"),
                         resultado.getString("titulo"),
@@ -127,19 +147,23 @@ public class LivroDAO {
                     );
 
                     livro.setCapa(resultado.getString("capa"));
-
                     return livro;
                 }
             }
 
         } catch (SQLException e) {
-            System.out.println("Erro ao buscar livro: " + e.getMessage());
+            throw new PersistenciaException(
+                "Não foi possível buscar o livro.",
+                e
+            );
         }
 
         return null;
     }
 
-    public List<Livro> buscarLivrosPorTitulo(String titulo) {
+    public List<Livro> buscarLivrosPorTitulo(String titulo)
+            throws PersistenciaException {
+
         List<Livro> livros = new ArrayList<>();
 
         String sql = "SELECT id, titulo, autor, ano, capa " +
@@ -151,9 +175,7 @@ public class LivroDAO {
             comando.setString(1, "%" + titulo + "%");
 
             try (ResultSet resultado = comando.executeQuery()) {
-
                 while (resultado.next()) {
-
                     Livro livro = new Livro(
                         resultado.getInt("id"),
                         resultado.getString("titulo"),
@@ -162,16 +184,16 @@ public class LivroDAO {
                     );
 
                     livro.setCapa(resultado.getString("capa"));
-
                     livros.add(livro);
                 }
             }
 
         } catch (SQLException e) {
-            System.out.println("Erro ao buscar livros: " + e.getMessage());
+            throw new PersistenciaException(
+                "Não foi possível buscar os livros.",
+                e
+            );
         }
 
         return livros;
-    }
-}
-
+    }}

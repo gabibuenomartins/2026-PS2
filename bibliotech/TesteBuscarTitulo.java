@@ -6,26 +6,34 @@ public class TesteBuscarTitulo {
 
         LivroDAO dao = new LivroDAO();
 
-        List<Livro> livros =
-            dao.buscarLivrosPorTitulo("Dom");
+        try {
+            List<Livro> livros =
+                dao.buscarLivrosPorTitulo("Dom");
 
-        if (livros.isEmpty()) {
+            if (livros.isEmpty()) {
 
-            System.out.println("Nenhum livro encontrado.");
+                System.out.println("Nenhum livro encontrado.");
 
-        } else {
+            } else {
 
-            System.out.println("=== Livros encontrados ===");
+                System.out.println("=== Livros encontrados ===");
 
-            for (Livro livro : livros) {
+                for (Livro livro : livros) {
 
-                System.out.println(
-                    "ID: " + livro.getId()
-                    + " | Título: " + livro.getTitulo()
-                    + " | Autor: " + livro.getAutor()
-                    + " | Ano: " + livro.getAno()
-                );
+                    System.out.println(
+                        "ID: " + livro.getId()
+                        + " | Título: " + livro.getTitulo()
+                        + " | Autor: " + livro.getAutor()
+                        + " | Ano: " + livro.getAno()
+                    );
+                }
             }
+
+        } catch (PersistenciaException e) {
+
+            System.out.println(
+                "Erro ao buscar livros: " + e.getMessage()
+            );
         }
     }
 }

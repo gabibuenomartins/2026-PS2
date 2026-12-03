@@ -103,3 +103,27 @@ Os testes das correções da Aula 47 foram executados com sucesso:
 - TesteRequisitos: 17 testes aprovados e 0 falhas.
 
 > Uso de IA: usei o ChatGPT para me ajudar a organizar e revisar a documentacao do README.
+
+## Leitores (Aula 48)
+
+O cadastro de leitores passou a morar no banco. O caminho de um leitor, da tabela ate a janela:
+
+| Camada | Arquivo | O que faz |
+|---|---|---|
+| tabela | `banco.sql` (tabela `leitores`) | guarda nome, matricula (sem repeticao) e limite de emprestimos |
+| classe | `Leitor.java` | o leitor em Java, agora com o `id` que o banco deu |
+| DAO | `LeitorDAO.java` | cadastra, busca por matricula, lista e exclui |
+| regras | `ValidadorLeitor.java` | nome e matricula obrigatorios, limite de 1 a 5 |
+| janela | `TelaLeitores.java` | formulario de cadastro e tabela dos leitores |
+| teste | `TesteLeitores.java` | 7 verificacoes do RF02 contra o banco |
+
+Para conferir:
+
+```
+sudo mariadb < banco.sql
+javac -cp ".:lib/*" *.java
+java -cp ".:lib/*" TesteLeitores
+java -cp ".:lib/*" TelaLeitores
+```
+
+O que ainda falta: registrar emprestimo e devolucao no banco (hoje eles so existem na memoria, na `TelaBiblioteca`) e os relatorios.

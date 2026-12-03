@@ -14,6 +14,7 @@ import java.util.List;
 public class TelaLivros extends JFrame {
 
     private LivroDAO dao = new LivroDAO();
+    private EmprestimoDAO emprestimoDAO = new EmprestimoDAO();
     private DefaultTableModel modelo;
     private JTable tabela;
 
@@ -57,7 +58,7 @@ public class TelaLivros extends JFrame {
         add(cabecalho, BorderLayout.NORTH);
 
         modelo = new DefaultTableModel(
-            new Object[]{"ID", "Capa", "Título", "Autor", "Ano"}, 0
+            new Object[]{"ID", "Capa", "Título", "Autor", "Ano", "Situação"}, 0
         ) {
             @Override
             public boolean isCellEditable(int l, int c) {
@@ -323,13 +324,20 @@ public class TelaLivros extends JFrame {
     }
 
     private void adicionarLinha(Livro livro) {
+        String situacao = "indisponível";
+        try {
+            situacao = emprestimoDAO.livroDisponivel(livro.getId()) ? "disponível" : "emprestado";
+        } catch (PersistenciaException e) {
+            situacao = "erro";
+        }
 
         modelo.addRow(new Object[]{
             livro.getId(),
             carregarMiniatura(livro.getCapa()),
             livro.getTitulo(),
             livro.getAutor(),
-            livro.getAno()
+            livro.getAno(),
+            situacao
         });
     }
 

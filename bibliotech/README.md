@@ -67,5 +67,39 @@ que reune livros, leitores e emprestimos. Essa sexta classe nao aparecia no
 diagrama inicial de APS, mas foi necessaria para coordenar as colecoes e as
 operacoes da biblioteca.
 
+## 6. Como recriar o banco de dados
+
+Para recriar o banco de dados e a tabela de livros, execute no terminal:
+
+```bash
+sudo mariadb < banco.sql
+```
+
+O script `banco.sql` cria o banco `bibliotech` e a tabela `livros`, com os campos `id`, `titulo`, `autor`, `ano` e `capa`.
+
+Configure as variáveis de ambiente para conectar o sistema ao banco:
+
+```bash
+export DB_USER=bibliotech
+export DB_PASSWORD='SUA_SENHA'
+```
+
+Substitua `SUA_SENHA` pela senha configurada para o usuário do banco de dados.
+
+## 7. Correções realizadas na Aula 47
+
+| Problema identificado | Correção realizada |
+|---|---|
+| Livro novo não iniciava disponível | Inicialização do atributo `disponivel` como `true` na classe `Livro`. |
+| Cadastro de livro precisava de uma tela própria | Criação da classe `TelaCadastroLivro`, com validação e salvamento. |
+| Falhas de conexão eram apresentadas como livro não encontrado | Tratamento de exceções de persistência na busca por ID. |
+| Busca por título não tratava corretamente falhas de conexão | Tratamento de exceções de persistência na busca por título. |
+
+## 8. Testes
+
+Os testes das correções da Aula 47 foram executados com sucesso:
+
+- TesteCorrecoes: 5 testes aprovados.
+- TesteRequisitos: 17 testes aprovados e 0 falhas.
 
 > Uso de IA: usei o ChatGPT para me ajudar a organizar e revisar a documentacao do README.

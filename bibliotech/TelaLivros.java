@@ -138,8 +138,8 @@ public class TelaLivros extends JFrame {
         add(rolagem, BorderLayout.CENTER);
 
         JPanel controles = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 10, 15)
-        );
+    new GridLayout(2, 1, 5, 5)
+);
         controles.setBackground(fundo);
 
         JButton buscarId = new JButton("Buscar por ID");
@@ -147,12 +147,14 @@ public class TelaLivros extends JFrame {
         JButton atualizar = new JButton("Atualizar");
         JButton todos = new JButton("Mostrar todos");
         JButton botaoCapa = new JButton("Selecionar capa");
+        JButton novoLivro = new JButton("Novo livro");
 
         estilizarBotao(buscarId);
         estilizarBotao(buscarTitulo);
         estilizarBotao(atualizar);
         estilizarBotao(todos);
         estilizarBotao(botaoCapa);
+        estilizarBotao(novoLivro);
 
         estilizarCampo(campoId);
         estilizarCampo(campoTitulo);
@@ -172,6 +174,7 @@ public class TelaLivros extends JFrame {
         controles.add(atualizar);
         controles.add(todos);
         controles.add(botaoCapa);
+        controles.add(novoLivro);
 
         JPanel painelStatus = new JPanel(new BorderLayout());
         painelStatus.setBackground(new Color(237, 229, 250));
@@ -201,6 +204,13 @@ public class TelaLivros extends JFrame {
         });
 
         botaoCapa.addActionListener(e -> selecionarCapa());
+        novoLivro.addActionListener(e -> {
+    TelaCadastroLivro tela = new TelaCadastroLivro(
+        this,
+        () -> carregarLivros()
+    );
+    tela.setVisible(true);
+});
 
         campoId.addActionListener(e -> buscarLivro());
         campoTitulo.addActionListener(e -> buscarPorTitulo());

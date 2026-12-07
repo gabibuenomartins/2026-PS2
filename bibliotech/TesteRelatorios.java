@@ -1,4 +1,5 @@
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.util.List;
 
 public class TesteRelatorios {
@@ -25,6 +26,15 @@ public class TesteRelatorios {
         return null;
     }
 
+    private static int idDoLivro(LivroDAO dao, String titulo) throws PersistenciaException {
+        for (Livro livro : dao.buscarLivrosPorTitulo(titulo)) {
+            if (titulo.equals(livro.getTitulo())) {
+                return livro.getId();
+            }
+        }
+        return 0;
+    }
+
     public static void main(String[] args) throws Exception {
         LivroDAO livroDAO = new LivroDAO();
         LeitorDAO leitorDAO = new LeitorDAO();
@@ -32,68 +42,83 @@ public class TesteRelatorios {
         RelatorioDAO relDAO = new RelatorioDAO();
 
         String sufixo = String.valueOf(System.currentTimeMillis() % 100000);
-        Livro livroDisp = new Livro("Livro Disp " + sufixo, "Autor A", 2020);
-        Livro livroEmp = new Livro("Livro Emp " + sufixo, "Autor B", 2021);
-        Livro livroAtr = new Livro("Livro Atr " + sufixo, "Autor C", 2022);
+        String tituloDisp = "Livro Disp " + sufixo;
+        String tituloEmp = "Livro Emp " + sufixo;
+        String tituloAtr = "Livro Atr " + sufixo;
+        String matriculaCom = "M1-" + sufixo;
+        String matriculaSem = "M2-" + sufixo;
 
-        livroDAO.salvar(livroDisp);
-        livroDAO.salvar(livroEmp);
-        livroDAO.salvar(livroAtr);
-
-        Leitor leitorCom = new Leitor("Leitor Com " + sufixo, "M1-" + sufixo);
-        Leitor leitorSem = new Leitor("Leitor Sem " + sufixo, "M2-" + sufixo);
-        leitorDAO.salvar(leitorCom);
-        leitorDAO.salvar(leitorSem);
+        int idDisp = 0;
+        int idEmp = 0;
+        int idAtr = 0;
+        int idLeitorCom = 0;
+        int idLeitorSem = 0;
 
         try {
-            // 1. Acervo antes de emprestar: todos disponiveis
-            Object[] rowDisp = acharPorPrimeiraColuna(relDAO.acervoESituacao(), livroDisp.getTitulo());
+            if (!livroDAO.adicionarLivro(tituloDisp, "Autor A", 2020)
+                    || !livroDAO.adicionarLivro(tituloEmp, "Autor B", 2021)
+                    || !livroDAO.adicionarLivro(tituloAtr, "Autor C", 2022)) {
+                throw new IllegalStateException("Não foi possível cadastrar os livros de teste.");
+            }
+            if (!leitorDAO.adicionarLeitor("Leitor Com " + sufixo, matriculaCom, 3)
+                    || !leitorDAO.adicionarLeitor("Leitor Sem " + sufixo, matriculaSem, 3)) {
+                throw new IllegalStateException("Não foi possível cadastrar os leitores de teste.");
+            }
+
+            idDisp = idDoLivro(livroDAO, tituloDisp);
+            idEmp = idDoLivro(livroDAO, tituloEmp);
+            idAtr = idDoLivro(livroDAO, tituloAtr);
+            Leitor leitorCom = leitorDAO.buscarLeitorPorMatricula(matriculaCom);
+            Leitor leitorSem = leitorDAO.buscarLeitorPorMatricula(matriculaSem);
+
+            if (idDisp == 0 || idEmp == 0 || idAtr == 0 || leitorCom == null || leitorSem == null) {
+                throw new IllegalStateException("Não foi possível recuperar os registros de teste.");
+            }
+            idLeitorCom = leitorCom.getId();
+            idLeitorSem = leitorSem.getId();
+
+            Object[] rowDisp = acharPorPrimeiraColuna(relDAO.acervoESituacao(), tituloDisp);
             verificar(rowDisp != null && "disponível".equals(rowDisp[1]),
                     "acervo e situacao mostra livro livre como disponivel");
 
-            // 2. Empresta livroEmp para leitorCom
-            empDAO.registrarEmprestimo(livroEmp.getId(), leitorCom.getMatricula());
+            empDAO.registrarEmprestimo(idEmp, matriculaCom);
 
-            Object[] rowEmp = acharPorPrimeiraColuna(relDAO.acervoESituacao(), livroEmp.getTitulo());
+            Object[] rowEmp = acharPorPrimeiraColuna(relDAO.acervoESituacao(), tituloEmp);
             verificar(rowEmp != null && "emprestado".equals(rowEmp[1]),
                     "acervo e situacao mostra livro emprestado como emprestado");
 
-            Object[] emAberto = acharPorPrimeiraColuna(relDAO.emprestadosAgora(), livroEmp.getTitulo());
+            Object[] emAberto = acharPorPrimeiraColuna(relDAO.emprestadosAgora(), tituloEmp);
             verificar(emAberto != null && leitorCom.getNome().equals(emAberto[1]),
                     "emprestados agora mostra titulo e nome do leitor");
 
-            verificar(acharPorPrimeiraColuna(relDAO.emprestadosAgora(), livroDisp.getTitulo()) == null,
+            verificar(acharPorPrimeiraColuna(relDAO.emprestadosAgora(), tituloDisp) == null,
                     "emprestados agora nao lista livro disponivel");
 
-            // 3. Atrasados: livroEmp no prazo nao aparece
-            verificar(acharPorPrimeiraColuna(relDAO.emprestimosAtrasados(), livroEmp.getTitulo()) == null,
+            verificar(acharPorPrimeiraColuna(relDAO.emprestimosAtrasados(), tituloEmp) == null,
                     "emprestimo dentro do prazo nao aparece nos atrasados");
 
-            // 4. Empresta livroAtr e envelhece 4 dias no banco
-            empDAO.registrarEmprestimo(livroAtr.getId(), leitorCom.getMatricula());
-            try (Connection c = Conexao.abrir();
+            empDAO.registrarEmprestimo(idAtr, matriculaCom);
+            try (Connection c = Conexao.conectar();
                  PreparedStatement ps = c.prepareStatement(
                          "UPDATE emprestimos SET data_retirada = DATE_SUB(CURDATE(), INTERVAL 11 DAY), " +
                          "data_prevista = DATE_SUB(CURDATE(), INTERVAL 4 DAY) " +
                          "WHERE livro_id = ? AND data_devolucao IS NULL")) {
-                ps.setInt(1, livroAtr.getId());
+                ps.setInt(1, idAtr);
                 ps.executeUpdate();
             }
 
-            Object[] atrasado = acharPorPrimeiraColuna(relDAO.emprestimosAtrasados(), livroAtr.getTitulo());
+            Object[] atrasado = acharPorPrimeiraColuna(relDAO.emprestimosAtrasados(), tituloAtr);
             verificar(atrasado != null && ((Number) atrasado[2]).intValue() == 4,
                     "emprestimo vencido aparece nos atrasados com dias calculados");
 
-            // 5. Devolve livroEmp e verifica saida de emprestadosAgora
-            empDAO.registrarDevolucao(livroEmp.getId());
-            verificar(acharPorPrimeiraColuna(relDAO.emprestadosAgora(), livroEmp.getTitulo()) == null,
+            empDAO.registrarDevolucao(idEmp);
+            verificar(acharPorPrimeiraColuna(relDAO.emprestadosAgora(), tituloEmp) == null,
                     "livro devolvido sai de emprestados agora");
 
-            Object[] rowDevolvido = acharPorPrimeiraColuna(relDAO.acervoESituacao(), livroEmp.getTitulo());
+            Object[] rowDevolvido = acharPorPrimeiraColuna(relDAO.acervoESituacao(), tituloEmp);
             verificar(rowDevolvido != null && "disponível".equals(rowDevolvido[1]),
                     "livro devolvido volta a ser disponivel no acervo");
 
-            // 6. Nivel B: Relatorio por leitor (2 historicos, 1 em maos para leitorCom; 0 e 0 para leitorSem)
             List<Object[]> porLeitor = relDAO.emprestimosPorLeitor();
             Object[] statCom = acharPorPrimeiraColuna(porLeitor, leitorCom.getNome());
             Object[] statSem = acharPorPrimeiraColuna(porLeitor, leitorSem.getNome());
@@ -107,22 +132,25 @@ public class TesteRelatorios {
                     "Nivel B leitor sem emprestimo aparece com zero");
 
         } finally {
-            try (Connection c = Conexao.abrir()) {
-                try (PreparedStatement ps = c.prepareStatement("DELETE FROM emprestimos WHERE livro_id IN (?, ?, ?)")) {
-                    ps.setInt(1, livroDisp.getId());
-                    ps.setInt(2, livroEmp.getId());
-                    ps.setInt(3, livroAtr.getId());
+            try (Connection c = Conexao.conectar()) {
+                try (PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM emprestimos WHERE livro_id IN (?, ?, ?)")) {
+                    ps.setInt(1, idDisp);
+                    ps.setInt(2, idEmp);
+                    ps.setInt(3, idAtr);
                     ps.executeUpdate();
                 }
-                try (PreparedStatement ps = c.prepareStatement("DELETE FROM livros WHERE id IN (?, ?, ?)")) {
-                    ps.setInt(1, livroDisp.getId());
-                    ps.setInt(2, livroEmp.getId());
-                    ps.setInt(3, livroAtr.getId());
+                try (PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM livros WHERE id IN (?, ?, ?)")) {
+                    ps.setInt(1, idDisp);
+                    ps.setInt(2, idEmp);
+                    ps.setInt(3, idAtr);
                     ps.executeUpdate();
                 }
-                try (PreparedStatement ps = c.prepareStatement("DELETE FROM leitores WHERE id IN (?, ?)")) {
-                    ps.setInt(1, leitorCom.getId());
-                    ps.setInt(2, leitorSem.getId());
+                try (PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM leitores WHERE id IN (?, ?)")) {
+                    ps.setInt(1, idLeitorCom);
+                    ps.setInt(2, idLeitorSem);
                     ps.executeUpdate();
                 }
             }

@@ -5,7 +5,7 @@ public class RelatorioDAO {
 
     private List<Object[]> consultar(String sql) throws PersistenciaException {
         List<Object[]> linhas = new ArrayList<>();
-        try (Connection c = Conexao.abrir();
+        try (Connection c = Conexao.conectar();
              PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             int colunas = rs.getMetaData().getColumnCount();

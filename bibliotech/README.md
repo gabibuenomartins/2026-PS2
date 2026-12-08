@@ -191,3 +191,65 @@ java TesteRequisitos
 - Dois balcoes ao mesmo tempo: o emprestimo pergunta e depois grava, sem transacao.
 - Cobrar multa e excluir leitor pela janela.
 - A `TelaBiblioteca` da Aula 40 continua no projeto como registro da primeira versao; ela nao usa o banco.
+
+
+## Persistência de Dados (Aula 42)
+
+O BiblioTech utiliza **MariaDB** como sistema gerenciador de banco de dados e **JDBC** para a comunicação entre Java e o banco.
+
+- **`Conexao.java`**: centraliza a abertura da conexão JDBC com o banco `bibliotech`, utilizando as configurações fornecidas por `ConfiguracaoBanco`.
+- **`LivroDAO.java`**: concentra o acesso à tabela `livros`, utilizando `PreparedStatement` para executar comandos SQL com parâmetros.
+- **Operações disponíveis**:
+  - `adicionarLivro(titulo, autor, ano)`: insere um livro.
+  - `atualizarLivro(id, titulo, autor, ano)`: atualiza os dados do livro identificado pelo ID.
+  - `excluirLivro(id)`: remove o livro identificado pelo ID.
+  - `buscarLivroPorId(id)`, `buscarLivrosPorTitulo(titulo)` e `listarLivros()`: consultam os livros.
+
+### Configuração das credenciais
+
+Com o serviço MariaDB iniciado, configure as variáveis no mesmo terminal em que os comandos Java serão executados:
+
+```bash
+sudo service mariadb start
+export DB_USER=bibliotech
+read -rs -p "Senha do banco: " DB_PASSWORD
+echo
+export DB_PASSWORD
+```
+
+A senha deve ser a configurada localmente para o usuário do banco. **Não coloque credenciais no código-fonte nem no GitHub.** As variáveis precisam ser configuradas novamente em cada novo terminal.
+
+### Como testar
+
+Dentro da pasta `bibliotech`, execute:
+
+```bash
+javac -cp ".:lib/*" *.java
+java -cp ".:lib/*" TesteConexao
+java -cp ".:lib/*" TesteLivroDAO
+```
+
+O teste `TesteLivroDAO` cria três livros de demonstração com identificadores de título exclusivos, atualiza o primeiro, exclui o segundo e testa atualização/exclusão de um identificador inexistente. Ao final, dois livros de demonstração permanecem no banco.
+
+Para conferir os dados diretamente no MariaDB:
+
+```bash
+mariadb -u bibliotech -p bibliotech
+```
+
+```sql
+SELECT id, titulo, autor, ano FROM livros ORDER BY id;
+EXIT;
+```
+
+Para verificar a persistência, encerre a execução Java e consulte novamente a tabela. Os registros devem continuar armazenados.
+
+### Evidências da Aula 42
+
+As capturas reais de tela devem ser salvas na pasta `evidencias/`:
+
+1. `01-insercao.png`: os três livros inseridos e seus IDs.
+2. `02-atualizacao-exclusao.png`: título atualizado e registro excluído.
+3. `03-persistencia.png`: consulta após encerrar o programa Java, mostrando os dois registros restantes.
+
+As imagens devem ser capturadas no Codespace após executar os testes; não devem ser substituídas por imagens ilustrativas.
